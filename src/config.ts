@@ -45,27 +45,13 @@ export const navBarConfig: NavBarConfig = {
     LinkPreset.Archive,
     LinkPreset.About,
     {
-      name: "我",
+      name: "More",
       url: "#",
       children: [
-        {
-          name: "项目",
-          url: "/projects/",
-        },
         {
           name: "说说",
           url: "/status/",
         },
-        {
-          name: "友链",
-          url: "/friends/",
-        },
-      ],
-    },
-    {
-      name: "More",
-      url: "#",
-      children: [
         {
           name: "我的收藏",
           url: "/favorites/",

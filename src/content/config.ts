@@ -21,19 +21,6 @@ const postsCollection = defineCollection({
   }),
 });
 
-const projectsCollection = defineCollection({
-  schema: z.object({
-    title: z.string(),
-    description: z.string(),
-    image: z.string().optional(),
-    url: z.string().optional(),
-    github: z.string().optional(),
-    status: z.enum(["completed", "developing", "planned"]),
-    tags: z.array(z.string()).optional().default([]),
-    category: z.enum(["web", "mobile", "desktop", "other"]).default("other"),
-  }),
-});
-
 const statusCollection = defineCollection({
   schema: ({ image }) =>
     z.object({
@@ -47,6 +34,5 @@ const statusCollection = defineCollection({
 
 export const collections = {
   posts: postsCollection,
-  projects: projectsCollection,
   status: statusCollection,
 };

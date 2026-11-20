@@ -18,7 +18,6 @@
 - [x] 自定义主题色和横幅图片
 - [x] 响应式设计
 - [x] 文章归档和分类
-- [x] 项目展示页面
 - [x] 说说功能（状态更新）
 - [x] 收藏夹功能
 - [x] 番组计划
@@ -27,6 +26,7 @@
 - [x] 数学公式支持（KaTeX）
 - [x] 代码高亮
 - [x] 评论系统
+- [x] AI 可读导出（llms.txt / llms-full.txt / ai 目录与 Markdown 原文）
 
 ## 🚀 使用方法
 
@@ -54,7 +54,6 @@
 
 5. 创建内容
    - 文章：`pnpm new-post <filename>`
-   - 项目：`pnpm new-project <filename>`
    - 说说：`pnpm new-status <filename>`
 
 6. 部署
@@ -79,19 +78,6 @@ sticky: 0               # 置顶权重，数值越大越靠前
 ---
 ```
 
-### 项目 (Projects)
-
-```yaml
----
-title: 项目名称
-description: 项目描述
-image: ./cover.jpg      # 可选
-url: https://...        # 可选，项目链接
-status: developing      # completed | developing | planned
-tags: [技术栈, 标签]
----
-```
-
 ### 说说 (Status)
 
 ```yaml
@@ -113,7 +99,6 @@ images: []              # 可选，图片数组
 | `pnpm build`                      | 构建网站至 `./dist/`                   |
 | `pnpm preview`                    | 本地预览已构建的网站                        |
 | `pnpm new-post <filename>`        | 创建新文章                             |
-| `pnpm new-project <filename>`     | 创建新项目                             |
 | `pnpm new-status <filename>`      | 创建新说说                             |
 | `pnpm astro ...`                  | 执行 `astro add`, `astro check` 等指令 |
 | `pnpm astro --help`               | 显示 Astro CLI 帮助                   |
@@ -126,7 +111,6 @@ src/
 ├── components/      # Astro/Svelte 组件
 ├── content/         # 内容集合
 │   ├── posts/      # 博客文章
-│   ├── projects/   # 项目展示
 │   ├── status/     # 说说/状态
 │   └── config.ts   # 内容集合配置
 ├── layouts/         # 页面布局
@@ -172,16 +156,6 @@ pnpm new-post my-new-article
 
 支持 Markdown、MDX 格式，支持数学公式（KaTeX）、代码高亮等。
 
-### 项目展示
-
-```bash
-# 创建新项目
-pnpm new-project my-project
-
-# 编辑生成的文件
-# src/content/projects/my-project.md
-```
-
 ### 说说/动态
 
 ```bash
@@ -191,6 +165,22 @@ pnpm new-status my-status
 # 编辑生成的文件
 # src/content/status/my-status.md
 ```
+
+## 🤖 AI 可读导出
+
+站点在**构建时**自动生成无 HTML 的纯文本 / Markdown 目录，AI Agent 无需抓取页面 HTML：
+
+| 路径                   | 说明                                                     |
+|:-----------------------|:---------------------------------------------------------|
+| `/llms.txt`            | 站点目录（llms.txt 规范），包含页面与全部文章链接              |
+| `/llms-full.txt`       | 全站文章 Markdown 全文合集                                 |
+| `/ai/catalog.json`     | 结构化全站目录（站点信息、页面、文章元数据、标签、分类）          |
+| `/ai/posts/<slug>.md`  | 单篇文章 Markdown 原文（含 frontmatter）                    |
+| `/AGENTS.md`           | 面向 AI Agent 的读取说明与推荐流程                          |
+
+- 执行 `pnpm build` 后，上述文件会生成到 `dist/` 的对应路径，并随站点一起部署；
+- `.github/workflows/deploy.yml` 还会把 `dist/llms.txt`、`dist/llms-full.txt`、`dist/AGENTS.md`、`dist/ai/**` 打包为 GitHub Actions 产物 `ai-readable-export`，云端构建后可直接下载；
+- 草稿（`draft: true`）不会出现在导出内容中。
 
 ## 🔗 链接
 

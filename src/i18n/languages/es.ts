@@ -4,7 +4,6 @@ import type { Translation } from "../translation";
 export const es: Translation = {
   [Key.home]: "Inicio",
   [Key.about]: "Sobre mí",
-  [Key.projects]: "Proyectos",
   [Key.archive]: "Archivo",
   [Key.search]: "Buscar",
 

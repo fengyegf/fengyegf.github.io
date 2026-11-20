@@ -10,7 +10,6 @@
     "astro": "astro",
     "type-check": "tsc --noEmit --isolatedDeclarations",
     "new-post": "node scripts/new-post.js",
-    "new-project": "node scripts/new-project.js",
     "new-status": "node scripts/new-status.js",
     "format": "biome format --write ./src",
     "lint": "biome check --apply ./src",

@@ -7,7 +7,7 @@ import Markdown from "@components/misc/Markdown.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getDir, getPostUrlBySlug } from "@utils/url-utils";
+import { getDir, getPostUrlBySlug, url } from "@utils/url-utils";
 import { Icon } from "astro-icon/components";
 import { licenseConfig } from "src/config";
 import PostMetadata from "../../components/PostMeta.astro";
@@ -70,6 +70,13 @@ const jsonLd = {
     slot="head"
     type="application/ld+json"
     set:html={JSON.stringify(jsonLd)}
+  />
+  <link
+    slot="head"
+    rel="alternate"
+    type="text/markdown"
+    href={url(`/ai/posts/${entry.slug}.md`)}
+    title="Markdown source"
   />
   <div
     class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4"
