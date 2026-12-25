@@ -1,5 +1,7 @@
 ---
 import path from "path";
+import ImageWrapper from "../misc/ImageWrapper.astro";
+import { profileConfig } from "../../config";
 import { getDir } from "@utils/url-utils";
 import {
   formatDateToYYYYMMDD,
@@ -17,8 +19,12 @@ interface Props {
 const { entry, class: className, style } = Astro.props;
 const { content, published, images = [], video, videoCover } = entry.data;
 
-const diffDays = getDiffCalendarDaysFromNow(published);
+const dateStr = formatDateToYYYYMMDD(published);
 const publishedIso = published.toISOString();
+
+const diffDays = getDiffCalendarDaysFromNow(published);
+const relativeLabel =
+  diffDays <= 0 ? "今天" : diffDays === 1 ? "昨天" : `${diffDays} 天前`;
 
 // 图片基础路径
 const dir = getDir(entry.id);
@@ -36,7 +42,7 @@ const getImageInfo = (image: string | ImageMetadata) => {
     if (!isRemoteUrl(image)) {
       const url = `/${basePath}/${image}`;
       return {
-        src: url.replace(/\\/g, "/").replace(/\/+/g, "/"),
+        src: url.split("\\").join("/").replace(/\/+/g, "/"),
         width: 1200,
         height: 1200,
       };
@@ -64,26 +70,51 @@ const videoFiles = import.meta.glob(
 // 解析视频 URL
 let resolvedVideoUrl = video;
 if (video && !isRemoteUrl(video)) {
-  const videoPath = path.join(cleanDir, video).replace(/\\/g, "/");
+  const videoPath = path.join(cleanDir, video).split("\\").join("/");
   const fullPath = `/src/content/status/${videoPath}`;
 
   if (fullPath in videoFiles) {
     resolvedVideoUrl = (await videoFiles[fullPath]()) as string;
   }
 }
+
+const videoMimeTypes: Record<string, string> = {
+  mp4: "video/mp4",
+  webm: "video/webm",
+  ogg: "video/ogg",
+  mov: "video/quicktime",
+};
+const normalizedVideoUrl = (resolvedVideoUrl || "").split(/[?#]/)[0];
+const videoExtension = normalizedVideoUrl.split(".").pop()?.toLowerCase() ?? "";
+const videoMime = videoMimeTypes[videoExtension] ?? "video/mp4";
 ---
 
-<div
-  class:list={[
-    "status-card group rounded-xl border border-neutral-200 dark:border-neutral-700 overflow-hidden p-5 md:p-8",
-    "transition-all duration-300 hover:-translate-y-1 hover:shadow-md",
-    className,
-  ]}
-  style={style}
->
+<div class:list={["status-card card-base p-5 md:p-8", className]} style={style}>
+  <!-- 作者与时间 -->
+  <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <ImageWrapper
+        src={profileConfig.avatar || ""}
+        alt={`${profileConfig.name} 的头像`}
+        class="h-10 w-10 md:h-11 md:w-11 rounded-full shrink-0"
+      />
+      <span class="font-bold text-base md:text-lg text-90 truncate">
+        {profileConfig.name}
+      </span>
+    </div>
+    <time
+      datetime={publishedIso}
+      data-published={publishedIso}
+      title={dateStr}
+      class="text-50 text-xs md:text-sm whitespace-nowrap shrink-0"
+    >
+      {relativeLabel}
+    </time>
+  </div>
+
   <!-- 内容文字 -->
   <div
-    class="text-sm md:text-lg text-black/80 dark:text-white/80 mb-5 md:mb-6 leading-relaxed whitespace-pre-wrap"
+    class="mt-3 md:mt-4 text-90 text-[15px] md:text-base leading-relaxed whitespace-pre-wrap break-words"
   >
     {content}
   </div>
@@ -91,15 +122,15 @@ if (video && !isRemoteUrl(video)) {
   <!-- 视频播放器 -->
   {
     video && (
-      <div class="video-container mb-6 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5">
+      <div class="video-container mt-4 rounded-lg overflow-hidden bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/10">
         <video
           controls
           playsinline
           preload="metadata"
           poster={videoCover}
-          class="w-full max-h-[500px] object-contain"
+          class="w-full aspect-video max-h-[500px] object-contain bg-black/90"
         >
-          <source src={resolvedVideoUrl} type="video/mp4" />
+          <source src={resolvedVideoUrl} type={videoMime} />
           您的浏览器不支持视频播放。
         </video>
       </div>
@@ -111,46 +142,44 @@ if (video && !isRemoteUrl(video)) {
     images.length > 0 && (
       <div
         class:list={[
-          "image-grid gap-2 md:gap-3 mb-6",
+          "status-gallery image-grid grid gap-2 md:gap-3 mt-4",
           {
-            "grid grid-cols-1": images.length === 1,
-            "grid grid-cols-2": images.length === 2 || images.length === 3 || images.length === 4,
-            "grid grid-cols-2 md:grid-cols-3": images.length > 4,
+            "grid-cols-1": images.length === 1,
+            "grid-cols-2": images.length === 2 || images.length === 4,
+            "grid-cols-2 md:grid-cols-3":
+              images.length === 3 || images.length > 4,
           },
         ]}
+        data-count={images.length}
+        data-status-gallery
       >
         {images.map((image: string | ImageMetadata, index: number) => {
           const imgInfo = getImageInfo(image);
-          const isSingleImage = images.length === 1;
           return (
             <a
               href={imgInfo.src}
-              class:list={[
-                "block relative overflow-hidden rounded-lg pswp-gallery__item",
-                "transition-transform duration-300 active:scale-95 md:hover:scale-105",
-                "cursor-pointer touch-manipulation",
-                {
-                  "aspect-square": !isSingleImage,
-
-                },
-              ]}
+              class="status-media block relative overflow-hidden rounded-lg pswp-gallery__item"
+              data-status-media
               data-pswp-width={imgInfo.width}
               data-pswp-height={imgInfo.height}
               target="_blank"
+              rel="noopener"
+              aria-label={`查看配图：第 ${index + 1} 张，共 ${images.length} 张`}
             >
               <img
                 src={imgInfo.src}
-                alt={`Image ${index + 1}`}
+                alt={`说说配图 ${index + 1} / ${images.length}`}
                 class:list={[
-                  "w-full h-full select-none pswp-no-zoom object-cover",
+                  "w-full select-none pswp-no-zoom",
                   {
-                    "object-contain max-h-[500px] bg-black/5 dark:bg-white/5":
-                      isSingleImage,
+                    "h-auto max-h-[500px] object-contain": images.length === 1,
+                    "h-full object-cover": images.length > 1,
                   },
                 ]}
                 loading="lazy"
+                decoding="async"
                 draggable="false"
-                onerror="const l=this.closest('a'); const g=l.parentElement; l.remove(); if(g.children.length===0) { g.style.display='none'; g.classList.remove('mb-6'); }"
+                onerror="const item=this.closest('[data-status-media]');const gallery=item?.closest('[data-status-gallery]');if(item&&gallery){item.hidden=true;const rest=gallery.querySelectorAll('[data-status-media]:not([hidden])').length;if(rest){gallery.dataset.count=String(rest)}else{gallery.hidden=true}}"
               />
             </a>
           );
@@ -158,53 +187,83 @@ if (video && !isRemoteUrl(video)) {
       </div>
     )
   }
-
-  <!-- 时间信息 -->
-  <div
-    class="flex items-center text-xs md:text-sm text-black/40 dark:text-white/40"
-  >
-    <svg
-      class="w-3.5 h-3.5 md:w-4 md:h-4 mr-1.5 md:mr-2"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="2"
-        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-    </svg>
-    <span data-published={publishedIso}>{diffDays}天前</span>
-    <span class="mx-1.5 md:mx-2">·</span>
-    <span class="hidden sm:inline">{formatDateToYYYYMMDD(published)}</span>
-    <span class="sm:hidden">{formatDateToYYYYMMDD(published).slice(5)}</span>
-  </div>
 </div>
 
 <style>
-  .status-card {
-    background: var(--card-bg);
+  .status-gallery[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .status-card:hover {
-    box-shadow:
-      0 10px 15px -3px rgba(0, 0, 0, 0.08),
-      0 4px 6px -4px rgba(0, 0, 0, 0.05);
+  .status-gallery[data-count="2"],
+  .status-gallery[data-count="3"],
+  .status-gallery[data-count="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  :global(.dark) .status-card:hover {
-    box-shadow:
-      0 10px 15px -3px rgba(0, 0, 0, 0.4),
-      0 4px 6px -4px rgba(0, 0, 0, 0.3);
+  .status-gallery:not([data-count="1"]) .status-media {
+    aspect-ratio: 4 / 3;
+    background: var(--btn-regular-bg);
   }
 
-  .image-grid a {
+  .status-gallery:not([data-count="1"]):not([data-count="2"]):not(
+      [data-count="3"]
+    ):not([data-count="4"])
+    .status-media {
+    aspect-ratio: 1 / 1;
+  }
+
+  @media (min-width: 640px) {
+    .status-gallery[data-count="3"],
+    .status-gallery[data-count]:not([data-count="1"]):not(
+        [data-count="2"]
+      ):not([data-count="3"]):not([data-count="4"]) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 639px) {
+    .status-gallery[data-count="3"] .status-media:last-child {
+      grid-column: 1 / -1;
+      aspect-ratio: 2 / 1;
+    }
+  }
+
+  .status-gallery[hidden],
+  .status-media[hidden] {
+    display: none;
+  }
+
+  .status-gallery .status-media {
     cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  /* 单张图片特殊处理 */
-  .image-grid.grid-cols-1 a {
-    max-height: 500px;
+  .status-gallery .status-media:active {
+    opacity: 0.9;
+  }
+
+  .status-gallery .status-media img {
+    transition: transform 0.3s ease;
+  }
+
+  @media (hover: hover) {
+    .status-gallery .status-media:hover img {
+      transform: scale(1.03);
+    }
+  }
+
+  .status-gallery .status-media:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-gallery .status-media img {
+      transition: none;
+    }
+
+    .status-gallery .status-media:hover img {
+      transform: none;
+    }
   }
 </style>
